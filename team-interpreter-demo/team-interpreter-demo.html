@@ -1,0 +1,1456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>TEAM Interpreter Demo — CSE 324 Compiler Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f6f9; --surface:#ffffff; --surface2:#eef2f7; --ink:#16233a; --muted:#5b6b82;
+  --line:#d7e0ec; --navy:#16305e; --accent:#0e7c7b; --accent-ink:#0a5f5e;
+  --amber:#b45309; --amber-bg:#fdf3e3; --red:#b3261e; --red-bg:#fdecea;
+  --green:#137333; --green-bg:#e6f4ea; --code-bg:#0f1e38; --code-ink:#dbe7fa;
+  --chip-num:#e3ecfd; --chip-op:#d9f0ef; --chip-paren:#f3e8fd; --chip-ident:#fdeeda; --chip-func:#e2f4e4;
+  --shadow:0 1px 2px rgba(22,48,94,.06),0 8px 28px rgba(22,48,94,.07);
+  color-scheme:light dark;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0c1322; --surface:#141f36; --surface2:#1a2947; --ink:#e8eef8; --muted:#9fb0c9;
+    --line:#2a3c5e; --navy:#9db9e8; --accent:#2dd4bf; --accent-ink:#5eead4;
+    --amber:#fbbf24; --amber-bg:#2b2110; --red:#fca5a5; --red-bg:#33161a;
+    --green:#86efac; --green-bg:#12291c; --code-bg:#081226; --code-ink:#dbe7fa;
+    --chip-num:#1e3358; --chip-op:#123c3a; --chip-paren:#2d2145; --chip-ident:#3d2c12; --chip-func:#17351f;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 28px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,sans-serif;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,textarea{font:inherit}
+button{min-height:40px;cursor:pointer}
+.wrap{max-width:1060px;margin:0 auto;padding:0 18px 56px}
+
+/* ---------- header ---------- */
+header{padding:34px 0 8px}
+.course{font-family:"IBM Plex Mono",monospace;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink);font-weight:600}
+h1{font-family:"Source Serif 4",Georgia,serif;font-size:clamp(1.9rem,5.5vw,3rem);line-height:1.12;margin:.35rem 0 .5rem;color:var(--ink)}
+.lede{max-width:68ch;color:var(--muted);font-size:1.05rem;margin:0}
+.team{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+.team span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.88rem;font-weight:600}
+.team b{color:var(--accent-ink)}
+.team small{color:var(--muted);font-family:"IBM Plex Mono",monospace;font-weight:400;margin-left:6px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px;margin:20px 0 0}
+nav.toc a{color:var(--navy);text-decoration:none;font-weight:600;font-size:.92rem;padding:9px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+nav.toc a:hover{border-color:var(--accent)}
+
+/* ---------- cards / sections ---------- */
+section{margin-top:30px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px}
+h2{font-family:"Source Serif 4",Georgia,serif;font-size:1.55rem;margin:0 0 6px}
+h3{font-size:1.02rem;margin:20px 0 8px}
+.sub{color:var(--muted);margin:0 0 16px;max-width:72ch}
+code,.mono{font-family:"IBM Plex Mono",monospace}
+
+/* ---------- calculator ---------- */
+.calc-row{display:flex;gap:10px;flex-wrap:wrap}
+.expr-box{flex:1 1 280px;display:flex;align-items:center;gap:10px;background:var(--surface2);border:2px solid var(--line);border-radius:12px;padding:6px 8px 6px 16px}
+.expr-box:focus-within{border-color:var(--accent)}
+.expr-box .prompt{font-family:"IBM Plex Mono",monospace;color:var(--accent-ink);font-weight:700;font-size:1.2rem}
+#expr{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font-family:"IBM Plex Mono",monospace;font-size:1.3rem;font-weight:600;outline:none;min-height:44px}
+.result-box{flex:0 1 auto;display:flex;align-items:center;gap:10px;background:var(--navy);color:#fff;border-radius:12px;padding:8px 20px;min-height:58px}
+@media (prefers-color-scheme:dark){.result-box{background:#1e3a6e}}
+.result-box .eq{opacity:.65;font-family:"IBM Plex Mono",monospace;font-size:1.2rem}
+#result{font-family:"IBM Plex Mono",monospace;font-size:1.7rem;font-weight:700;word-break:break-all}
+.result-box.err{background:var(--red);color:#fff}
+@media (prefers-color-scheme:dark){.result-box.err{background:#7f1d1d}}
+.result-box.err #result{font-size:1rem;font-family:"IBM Plex Sans",sans-serif;font-weight:600;word-break:normal;overflow-wrap:break-word}
+.examples{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.examples .lbl{font-size:.85rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-right:2px}
+.chip-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 15px;font-family:"IBM Plex Mono",monospace;font-size:.95rem;font-weight:600}
+.chip-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+.chip-btn.bad:hover{border-color:var(--red);color:var(--red)}
+.hint{color:var(--muted);font-size:.9rem;margin:14px 0 0}
+.ext-note{background:var(--amber-bg);border:1px solid var(--amber);border-radius:12px;padding:13px 18px;margin-top:16px;font-size:.95rem}
+.ext-note b{color:var(--amber)}
+.vars{margin-top:18px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:var(--surface2)}
+.vars-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.vars-head h3{margin:0;font-size:1rem}
+.vars-head .spacer{flex:1}
+.small-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:600;font-size:.88rem}
+.small-btn:hover{border-color:var(--accent);color:var(--accent-ink)}
+.small-btn:disabled{opacity:.45;cursor:default}
+.vars-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.var-chip{font-family:"IBM Plex Mono",monospace;font-weight:700;background:var(--chip-ident);border:1px solid var(--line);border-radius:10px;padding:7px 13px}
+.var-chip span{color:var(--accent-ink)}
+.vars-empty{color:var(--muted);font-size:.92rem;margin:8px 0 0}
+.anim-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px}
+.anim-controls .ctl{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 17px;font-weight:700}
+.anim-controls .ctl:hover{border-color:var(--accent);color:var(--accent-ink)}
+.anim-controls .ctl.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){.anim-controls .ctl.primary{color:#06231f}}
+.anim-controls .ctl:disabled{opacity:.45;cursor:default}
+.step-counter{font-family:"IBM Plex Mono",monospace;font-weight:700;color:var(--muted);margin-left:4px}
+.anim-progress{flex:1 1 120px;height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;min-width:90px}
+.anim-progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.fail{color:var(--red);font-weight:700}
+.hist-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hist-head h3{margin:0}
+/* ---------- mini language ---------- */
+.mini-input{width:100%;background:var(--code-bg);color:var(--code-ink);border:2px solid var(--line);border-radius:12px;
+  padding:14px 16px;font-family:"IBM Plex Mono",monospace;font-size:1.02rem;line-height:1.6;min-height:96px;resize:vertical}
+.mini-input:focus{outline:none;border-color:var(--accent)}
+.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:720px){.mini-grid{grid-template-columns:1fr}}
+.mini-grid h3{margin-top:0}
+.output-box{background:var(--code-bg);color:#a7f3c9;border-radius:12px;padding:16px 18px;
+  font-family:"IBM Plex Mono",monospace;font-size:1.35rem;font-weight:700;min-height:64px;word-break:break-all}
+.output-box .none{color:var(--muted);font-size:.95rem;font-weight:400}
+.run-btn{background:var(--accent);border:0;color:#fff;font-weight:700;border-radius:999px;padding:10px 22px}
+@media (prefers-color-scheme:dark){.run-btn{color:#06231f}}
+.play-btn{margin-left:auto;background:var(--accent);border:0;color:#fff;font-weight:700;border-radius:999px;padding:9px 18px}
+@media (prefers-color-scheme:dark){.play-btn{color:#06231f}}
+
+/* ---------- pipeline ---------- */
+.step{position:relative;padding-left:56px;margin-top:26px}
+.step::before{content:"";position:absolute;left:19px;top:46px;bottom:-26px;width:2px;background:var(--line)}
+.step:last-child::before{display:none}
+.step-num{position:absolute;left:0;top:0;width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-family:"IBM Plex Mono",monospace}
+@media (prefers-color-scheme:dark){.step-num{background:#1e3a6e}}
+.step h3{margin:6px 0 2px;font-size:1.15rem}
+.step .what{color:var(--muted);margin:0 0 12px;max-width:70ch}
+.step .what code{color:var(--accent-ink);font-weight:600}
+.panel{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:16px;min-height:64px}
+.tokens{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.tok{border-radius:10px;padding:7px 12px;text-align:center;border:1px solid var(--line);background:var(--chip-num);transition:opacity .3s,transform .3s}
+.tok.op{background:var(--chip-op)} .tok.paren{background:var(--chip-paren)}
+.tok.ident{background:var(--chip-ident)} .tok.func{background:var(--chip-func)}
+.tok.end{background:transparent;border-style:dashed;color:var(--muted)}
+.tok.invalid{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tok .t{display:block;font-family:"IBM Plex Mono",monospace;font-size:.68rem;font-weight:700;letter-spacing:.07em;opacity:.75}
+.tok .v{display:block;font-family:"IBM Plex Mono",monospace;font-size:1.15rem;font-weight:700;line-height:1.25}
+.arrow{align-self:center;color:var(--muted);font-weight:700}
+.tree-wrap{text-align:center}
+.tree-wrap svg{max-width:100%;height:auto}
+.trace{margin:0;padding:0;list-style:none;counter-reset:tr}
+.trace li{display:flex;gap:12px;align-items:baseline;padding:9px 4px;border-bottom:1px dashed var(--line);transition:opacity .3s}
+.trace li:last-child{border-bottom:0}
+.trace .n{counter-increment:tr;flex:0 0 28px;height:28px;border-radius:50%;background:var(--surface);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;color:var(--muted);align-self:center}
+.trace .calc{font-family:"IBM Plex Mono",monospace;font-size:1.08rem;font-weight:600}
+.trace .calc b{color:var(--accent-ink)}
+.trace .why{color:var(--muted);font-size:.88rem}
+.final{margin-top:14px;background:var(--green-bg);border:1px solid var(--green);color:var(--green);
+  border-radius:12px;padding:13px 18px;font-family:"IBM Plex Mono",monospace;font-size:1.15rem;font-weight:700;word-break:break-all}
+.error-box{background:var(--red-bg);border:1px solid var(--red);color:var(--red);border-radius:12px;padding:13px 18px;font-weight:600}
+.error-box .kind{font-family:"IBM Plex Mono",monospace;font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;display:block;margin-bottom:2px}
+.dim{opacity:.12;transform:translateY(4px)}
+svg .dim{transform:none}
+
+/* ---------- backend / code ---------- */
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:16px 0 6px}
+.flow .box{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;position:relative}
+.flow .box:not(:last-child)::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--accent-ink);font-weight:700;z-index:1}
+.flow .box b{display:block}
+.flow .box small{color:var(--muted);font-family:"IBM Plex Mono",monospace}
+.flow .box p{margin:6px 0 0;font-size:.88rem;color:var(--muted)}
+@media (max-width:720px){.flow{grid-template-columns:1fr 1fr}.flow .box:nth-child(2)::after{display:none}}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:16px 18px;overflow-x:auto;
+  font-family:"IBM Plex Mono",monospace;font-size:.88rem;line-height:1.6;margin:10px 0}
+@media (max-width:640px){pre{white-space:pre-wrap;word-break:break-word;font-size:.8rem}}
+pre .cm{color:#7ea6d8}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+.tabs button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px 10px 0 0;
+  padding:9px 16px;font-family:"IBM Plex Mono",monospace;font-weight:600;border-bottom:0}
+.tabs button[aria-selected="true"]{background:var(--code-bg);color:#fff;border-color:var(--code-bg)}
+.tab-panel pre{margin-top:0;border-radius:0 12px 12px 12px}
+.note{background:var(--amber-bg);border:1px solid var(--amber);border-radius:12px;padding:13px 18px;margin-top:16px}
+.note b{color:var(--amber)}
+
+/* ---------- tables ---------- */
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.95rem;min-width:0}
+td{overflow-wrap:anywhere}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+td.mono{font-weight:600}
+tr.clickable{cursor:pointer}
+tr.clickable:hover td{background:var(--surface2)}
+.pass{color:var(--green);font-weight:700}
+@media (max-width:560px){table{min-width:0}th:nth-child(4),td:nth-child(4){display:none}}
+
+/* ---------- report / misc ---------- */
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:720px){.report-grid{grid-template-columns:1fr}}
+.report-grid h3{margin-top:0}
+.report-grid ul{margin:0;padding-left:20px;color:var(--muted)}
+.report-grid li{margin:5px 0}
+.report-grid p{color:var(--muted);margin:0}
+.dl{display:inline-flex;align-items:center;gap:10px;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;
+  border-radius:12px;padding:14px 22px;margin-top:18px;min-height:48px}
+@media (prefers-color-scheme:dark){.dl{background:#1e3a6e}}
+.dl small{display:block;font-weight:400;opacity:.75;font-size:.8rem}
+.history{list-style:none;margin:0;padding:0}
+.history li{display:flex;justify-content:space-between;gap:12px;padding:8px 4px;border-bottom:1px dashed var(--line);font-family:"IBM Plex Mono",monospace;cursor:pointer;min-height:40px;align-items:center}
+.history li:hover{color:var(--accent-ink)}
+.history .empty{color:var(--muted);font-family:"IBM Plex Sans",sans-serif;cursor:default}
+/* ---------- team & contributions ---------- */
+.team-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+@media (max-width:820px){.team-grid{grid-template-columns:1fr}}
+.member{background:var(--surface2);border:1px solid var(--line);border-radius:14px;padding:20px}
+.member .initials{width:46px;height:46px;border-radius:50%;background:var(--navy);color:#fff;
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-family:"IBM Plex Mono",monospace;font-size:.95rem}
+@media (prefers-color-scheme:dark){.member .initials{background:#1e3a6e}}
+.member h3{margin:14px 0 2px;font-size:1.08rem}
+.member .sid{font-family:"IBM Plex Mono",monospace;color:var(--muted);font-size:.88rem;margin:0 0 12px}
+.member ul{margin:0;padding-left:18px;color:var(--muted)}
+.member li{margin:5px 0}
+.member li strong{color:var(--ink)}
+.single-file{margin-top:16px;background:var(--green-bg);border:1px solid var(--green);border-radius:12px;padding:15px 18px}
+.single-file b{color:var(--green)}
+.single-file code{font-weight:700}
+footer{margin-top:36px;color:var(--muted);font-size:.92rem;text-align:center}
+footer .mono{font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="course">CSE 324 · Compiler Design · Section 6 · BUBT</div>
+  <h1>Arithmetic Expression Calculator</h1>
+  <p class="lede">A small interpreter by <strong>TEAM interpreter</strong>. Type an expression and watch the three
+  classic phases of a compiler front end work on it — the <strong>lexer</strong> makes tokens, the
+  <strong>parser</strong> builds a tree, and the <strong>evaluator</strong> walks the tree to the answer.</p>
+  <div class="team">
+    <span><b>SAIF SIAM</b><small>20244103238</small></span>
+    <span><b>TAMIM MIA</b><small>20244103209</small></span>
+    <span><b>Farzana Shanjida Shinzu</b><small>20244103115</small></span>
+  </div>
+  <nav class="toc" aria-label="Sections">
+    <a href="#demo">Live demo</a><a href="#pipeline">Backend pipeline</a><a href="#mini">Mini language</a><a href="#backend">How it works</a>
+    <a href="#team">Team &amp; contributions</a><a href="#tests">Test cases</a><a href="#report">Project report</a>
+  </nav>
+</header>
+
+<!-- ================= DEMO ================= -->
+<section id="demo" class="card" aria-label="Live demo">
+  <h2>Try it live</h2>
+  <p class="sub">Supports <code>+ − * / % ^ ( )</code>, decimal numbers, unary minus, variables
+  (<code>x=5</code>, then <code>x+3</code>) and <code>sqrt()</code>.
+  Precedence: brackets and <code>sqrt()</code> first, then <code>^</code> (right-associative, so
+  <code>2^3^2 = 512</code>), then <code>* / %</code>, then <code>+ −</code>.
+  Unary minus binds <em>looser</em> than power: <code>-2^2 = -(2^2) = -4</code> (use <code>(-2)^2</code> for 4).
+  The result updates as you type.</p>
+  <div class="calc-row">
+    <label class="expr-box">
+      <span class="prompt" aria-hidden="true">&gt;</span>
+      <input id="expr" value="2+3*4" autocomplete="off" autocapitalize="off" spellcheck="false"
+             inputmode="text" aria-label="Arithmetic expression" placeholder="e.g. (2+3)*4">
+    </label>
+    <div class="result-box" id="resultBox" aria-live="polite"><span class="eq">=</span><span id="result">14</span></div>
+  </div>
+
+  <div class="examples" id="examples">
+    <span class="lbl">Examples</span>
+  </div>
+  <div class="examples" id="errorExamples">
+    <span class="lbl">Errors</span>
+    <button type="button" class="play-btn" id="playBtn">▶ Play pipeline</button>
+  </div>
+  <p class="hint">Press <strong>Play pipeline</strong> to see the tokens, tree and calculation appear step by step — like the backend running.
+  In the pipeline section you can also <strong>Pause</strong>, advance one <strong>Step</strong> at a time, or <strong>Restart</strong>.</p>
+
+  <div class="vars" aria-label="Variables">
+    <div class="vars-head">
+      <h3>Variables</h3>
+      <span style="color:var(--muted);font-size:.9rem">Assign with <code>name = expression</code>, e.g. <code>total = 2+3</code>. Values last for this visit.</span>
+      <span class="spacer"></span>
+      <button type="button" class="small-btn" id="clearVarsBtn">Clear variables</button>
+    </div>
+    <div class="vars-list" id="varsList"></div>
+    <p class="vars-empty" id="varsEmpty">No variables yet — try <code>x=5</code>, then <code>x+3</code>.</p>
+  </div>
+
+  <div class="ext-note"><b>Extensions beyond the original C program:</b> variables
+  (<code>x=5</code>), the <code>^</code> power operator, the <code>%</code> modulo operator,
+  <code>sqrt()</code>, the saved-in-browser history, and the <strong>Mini Language Interpreter</strong>
+  section below are <strong>demo extensions</strong> added to this
+  web page. The original <code>calculator.c</code> and Flex/Bison program support
+  <code>+ − * / ( )</code>, decimals and unary minus. Everything else on this page mirrors the C logic exactly.</div>
+</section>
+
+<!-- ================= PIPELINE ================= -->
+<section id="pipeline" class="card" aria-label="Backend pipeline">
+  <h2>What the backend does, step by step</h2>
+  <p class="sub">This is exactly the flow of the C program (<code>calculator.c</code>) and the Flex/Bison version:
+  text → tokens → abstract syntax tree (AST) → result. Use the controls to play it through,
+  pause, step one item at a time, or restart.</p>
+  <div class="anim-controls" aria-label="Pipeline animation controls">
+    <button type="button" class="ctl primary" id="animPlay">▶ Play</button>
+    <button type="button" class="ctl" id="animPause" disabled>❚❚ Pause</button>
+    <button type="button" class="ctl" id="animStep">Step →</button>
+    <button type="button" class="ctl" id="animRestart">↺ Restart</button>
+    <span class="step-counter" id="stepCounter" aria-live="polite">Step 0 of 0</span>
+    <span class="anim-progress" aria-hidden="true"><i id="animBar"></i></span>
+  </div>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <h3>Lexer — text becomes tokens</h3>
+    <p class="what">The lexer (<code>calculator.l</code> in Flex) scans the input left to right, skips spaces,
+    and groups characters into tokens: numbers, operators, brackets, identifiers
+    (<code>IDENT</code>, for variables) and the <code>sqrt</code> keyword. Anything else is a
+    <em>lexical error</em>.</p>
+    <div class="panel"><div class="tokens" id="tokens"></div><div id="lexError"></div></div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <h3>Parser — tokens become a tree</h3>
+    <p class="what">The parser (<code>calculator.y</code> in Bison) checks the tokens against the grammar and
+    builds an abstract syntax tree. The tree shape <em>is</em> the precedence: for <code>2+3*4</code> the
+    <code>*</code> sits deeper, so it is calculated first.</p>
+    <div class="panel tree-wrap" id="treePanel"></div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <h3>Evaluator — the tree becomes a number</h3>
+    <p class="what">The evaluator walks the tree bottom-up: children first, then their parent.
+    Division by zero, modulo by zero, <code>sqrt</code> of a negative number and using an
+    undefined variable are caught here as <em>evaluation errors</em>.</p>
+    <div class="panel"><ol class="trace" id="trace"></ol><div id="evalOut"></div></div>
+  </div>
+</section>
+
+
+<!-- ================= MINI LANGUAGE ================= -->
+<section id="mini" class="card" aria-label="Mini language interpreter">
+  <h2>Mini Language Interpreter</h2>
+  <p class="sub">The same three phases, one level up: instead of a single expression, this runs a tiny
+  <em>program</em> with <strong>assignment</strong> (<code>=</code>), <strong>comparisons</strong>
+  (<code>&gt; &lt; &gt;= &lt;= == !=</code>), <strong>if-else</strong> and <strong>print</strong>.
+  Expressions inside it reuse the calculator grammar, including <code>^</code>, <code>%</code> and
+  <code>sqrt()</code>. End assignment and print statements with <code>;</code>; use
+  <code>{ … }</code> to group several statements in a branch.</p>
+  <div class="ext-note" style="margin:0 0 16px"><b>Extension:</b> this mini language is an extension
+  beyond the original C arithmetic program — it is <strong>not</strong> part of the submitted
+  <code>calculator.c</code> / Flex / Bison code. It reuses the same lexer → parser → evaluator idea
+  to show how a calculator grows into a language interpreter.</div>
+
+  <label for="miniInput" style="font-weight:700;display:block;margin-bottom:8px">Program</label>
+  <textarea id="miniInput" class="mini-input" autocomplete="off" autocapitalize="off" spellcheck="false"
+    aria-label="Mini language program">x = 5; if x &gt; 3 print x;</textarea>
+  <div class="examples" id="miniExamples">
+    <span class="lbl">Programs</span>
+    <button type="button" class="run-btn" id="miniRunBtn" style="margin-left:auto">▶ Run program</button>
+  </div>
+  <p class="hint">It also runs as you type. Grammar:
+  <code>statement → IDENT '=' expr ';' | 'if' expr statement ('else' statement)? | 'print' expr ';' | '{' statement* '}'</code>,
+  where <code>expr</code> may be a comparison of calculator expressions.</p>
+
+  <div class="step">
+    <div class="step-num">1</div>
+    <h3>Lexer — program becomes tokens</h3>
+    <p class="what">Keywords (<code>if</code>, <code>else</code>, <code>print</code>) get their own token
+    types; <code>==</code> (compare) is a different token from <code>=</code> (assign).</p>
+    <div class="panel"><div class="tokens" id="miniTokens"></div><div id="miniLexError"></div></div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">2</div>
+    <h3>Parser — tokens become a program tree</h3>
+    <p class="what">The <code>IF</code> node holds three children: the condition, the then-branch and
+    (when present) the else-branch. An <code>else</code> belongs to the nearest <code>if</code>.</p>
+    <div class="panel tree-wrap" id="miniTree"></div>
+  </div>
+
+  <div class="step">
+    <div class="step-num">3</div>
+    <h3>Execution — statements run in order</h3>
+    <p class="what">Assignments store values, the condition decides which branch runs, and
+    <code>print</code> writes to the output.</p>
+    <div class="panel"><ol class="trace" id="miniTrace"></ol><div id="miniEvalOut"></div></div>
+  </div>
+
+  <div class="mini-grid">
+    <div>
+      <h3>Output</h3>
+      <div class="output-box" id="miniOutput" aria-live="polite"></div>
+    </div>
+    <div>
+      <h3>Variables</h3>
+      <div class="panel" style="min-height:64px">
+        <div class="vars-list" id="miniVars" style="margin-top:0"></div>
+        <p class="vars-empty" id="miniVarsEmpty">No variables yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <h3>Mini language test programs</h3>
+  <p class="sub" style="margin-bottom:4px">Output is computed live by running each program in a fresh
+  variable store. Tap a row to load it above.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Program</th><th>Expected output</th><th>Result (live)</th><th>What it checks</th></tr></thead>
+    <tbody id="miniTestBody"></tbody>
+  </table></div>
+</section>
+
+<!-- ================= BACKEND ================= -->
+<section id="backend" class="card" aria-label="How the backend works">
+  <h2>How the backend works</h2>
+  <p class="sub">The project has two implementations of the same interpreter: a hand-written C program
+  (lexer + recursive-descent parser + evaluator) and the course-required Flex + Bison version.</p>
+
+  <div class="flow">
+    <div class="box"><b>Flex lexer</b><small>calculator.l</small><p>Pattern rules turn characters into NUMBER, PLUS, STAR … tokens. (Demo adds IDENT, ^, %, = and sqrt.)</p></div>
+    <div class="box"><b>Bison parser</b><small>calculator.y</small><p>Grammar rules with %left precedence build the parse tree.</p></div>
+    <div class="box"><b>AST</b><small>syntax tree</small><p>Operators are inner nodes; numbers and variables are leaves.</p></div>
+    <div class="box"><b>Evaluator</b><small>tree walk</small><p>Computes children first, then the parent, up to the root.</p></div>
+  </div>
+
+  <div class="single-file"><b>Single-file program:</b> <code>calculator.c</code> is the complete interpreter
+  in one file — <strong>lexer + parser + AST + evaluator</strong> together. If you are asked to show the
+  program, this one file is enough; no separate Flex/Bison files are needed to run it.
+  Compile and run: <code>gcc -O2 -o calculator calculator.c</code>, then
+  <code>./calculator "2+3*4"</code>. It covers the original operators
+  (<code>+ − * / ( )</code>, decimals, unary minus); the demo extensions below are not in this file yet.</div>
+
+  <h3>The grammar</h3>
+  <p class="sub" style="margin-bottom:4px">One rule per precedence level — that is how <code>*</code> binds tighter than <code>+</code>.
+  This is the grammar this demo runs; lines marked <em>extension</em> go beyond the original C program:</p>
+<pre>statement -&gt; IDENT '=' expr | expr          <span class="cm">// extension: assignment, e.g. x=5</span>
+expr      -&gt; term (('+' | '-') term)*        <span class="cm">// lowest precedence</span>
+term      -&gt; factor (('*'|'/'|'%') factor)*  <span class="cm">// % is an extension</span>
+factor    -&gt; '-' factor | power             <span class="cm">// unary minus, looser than ^</span>
+power     -&gt; primary ('^' factor)?           <span class="cm">// extension: ^, right-associative</span>
+primary   -&gt; NUMBER | IDENT                  <span class="cm">// IDENT is an extension (variable)</span>
+           | 'sqrt' '(' expr ')'             <span class="cm">// extension: sqrt()</span>
+           | '(' expr ')'                    <span class="cm">// brackets</span></pre>
+  <p class="sub">So <code>2^3^2</code> parses as <code>2^(3^2) = 512</code>, and <code>-2^2</code> parses as
+  <code>-(2^2) = -4</code> because the unary minus in <code>factor</code> wraps the whole <code>power</code>.</p>
+
+  <h3>Source code</h3>
+  <p class="sub" style="margin-bottom:4px">The tabs show the <strong>original submitted</strong> Flex/Bison program
+  (<code>+ − * / ( )</code>, decimals, unary minus). Comments at the end of each file list what the
+  demo extensions would add — they are not in the submitted code yet.</p>
+  <div class="tabs" role="tablist" aria-label="Source files">
+    <button role="tab" aria-selected="true" data-tab="lex">calculator.l</button>
+    <button role="tab" aria-selected="false" data-tab="yacc">calculator.y</button>
+    <button role="tab" aria-selected="false" data-tab="run">Build &amp; run</button>
+  </div>
+  <div class="tab-panel" id="tab-lex"><pre>%{
+#include "calculator.tab.h"
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+%}
+
+%option noyywrap
+
+%%
+
+[0-9]+(\.[0-9]+)?   { yylval = atof(yytext); return NUMBER; }
+"+"                 { return PLUS; }
+"-"                 { return MINUS; }
+"*"                 { return STAR; }
+"/"                 { return SLASH; }
+"("                 { return LPAREN; }
+")"                 { return RPAREN; }
+[ \t]               { /* ignore spaces */ }
+\n                  { return '\n'; }
+.                   { fprintf(stderr, "Lexical error: Invalid character '%s'\n", yytext); exit(1); }
+
+%%
+<span class="cm">/* Demo extensions (web page only, not in this file yet):
+   "%"  -&gt; PERCENT      "^" -&gt; CARET      "=" -&gt; ASSIGN
+   "sqrt" -&gt; SQRT      [a-zA-Z_][a-zA-Z0-9_]* -&gt; IDENT  */</span></pre></div>
+  <div class="tab-panel" id="tab-yacc" hidden><pre>%{
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+int yylex(void);
+void yyerror(const char *s);
+%}
+
+%define api.value.type {double}
+%token NUMBER PLUS MINUS STAR SLASH LPAREN RPAREN
+%left PLUS MINUS
+%left STAR SLASH
+%precedence UMINUS
+
+%%
+
+expr:
+    expr PLUS expr          { $$ = $1 + $3; }
+  | expr MINUS expr         { $$ = $1 - $3; }
+  | expr STAR expr         { $$ = $1 * $3; }
+  | expr SLASH expr         {
+                                if ($3 == 0) {
+                                    fprintf(stderr, "Evaluation error: Division by zero.\n");
+                                    exit(1);
+                                }
+                                $$ = $1 / $3;
+                            }
+  | MINUS expr %prec UMINUS { $$ = -$2; }
+  | LPAREN expr RPAREN      { $$ = $2; }
+  | NUMBER                  { $$ = $1; }
+    ;
+
+%%
+<span class="cm">/* Demo extensions (web page only, not in this file yet):
+   %left PERCENT with STAR/SLASH, %right CARET above them,
+   statement: IDENT ASSIGN expr, primary: IDENT | SQRT '(' expr ')'.
+   Unary minus stays below CARET, so -2^2 = -(2^2) = -4.        */</span></pre></div>
+  <div class="tab-panel" id="tab-run" hidden><pre><span class="cm"># C version (hand-written lexer + recursive-descent parser)</span>
+gcc -Wall -Wextra -O2 -o calculator calculator.c
+./calculator "2+3*4"            <span class="cm"># -&gt; 14</span>
+./calculator --tokens "2+3*4"   <span class="cm"># show the token list</span>
+./calculator --tree "(2+3)*4"   <span class="cm"># show the parse tree</span>
+./calculator --json "2+3*4"     <span class="cm"># result + tokens + tree as JSON</span>
+./calculator                    <span class="cm"># interactive mode (REPL)</span>
+
+<span class="cm"># Flex + Bison version</span>
+cd flex-bison
+bash run.sh
+<span class="cm"># or: bison -d calculator.y &amp;&amp; flex calculator.l
+#     gcc calculator.tab.c lex.yy.c -o calculator_fb &amp;&amp; ./calculator_fb</span>
+<span class="cm"># Note: variables, ^, % and sqrt() run in this web demo only;
+# the C / Flex / Bison programs above do not support them yet.</span></pre></div>
+
+</section>
+
+<!-- ================= TEAM ================= -->
+<section id="team" class="card" aria-label="Team and contributions">
+  <h2>Team &amp; contributions</h2>
+  <p class="sub">TEAM interpreter — three members, each responsible for a distinct part of the project.
+  The work was divided so every phase of the interpreter has a clear owner.</p>
+  <div class="team-grid">
+    <div class="member">
+      <div class="initials" aria-hidden="true">SS</div>
+      <h3>SAIF SIAM</h3>
+      <p class="sid">ID: 20244103238</p>
+      <ul>
+        <li><strong>Project design</strong> — overall architecture of the interpreter</li>
+        <li><strong>Parser &amp; evaluator (C)</strong> — grammar, AST building and tree-walk evaluation</li>
+        <li><strong>Report</strong> — writing the project report</li>
+      </ul>
+    </div>
+    <div class="member">
+      <div class="initials" aria-hidden="true">TM</div>
+      <h3>TAMIM MIA</h3>
+      <p class="sid">ID: 20244103209</p>
+      <ul>
+        <li><strong>Lexer (C)</strong> — scanning the input into tokens</li>
+        <li><strong>Testing</strong> — test cases for valid expressions and error handling</li>
+      </ul>
+    </div>
+    <div class="member">
+      <div class="initials" aria-hidden="true">FS</div>
+      <h3>Farzana Shanjida Shinzu</h3>
+      <p class="sid">ID: 20244103115</p>
+      <ul>
+        <li><strong>Error handling &amp; semantic evaluation</strong> — core compiler work on correctness</li>
+        <li><strong>Error reporting</strong> — clear messages for invalid characters, syntax errors and division by zero</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TESTS ================= -->
+<section id="tests" class="card" aria-label="Test cases">
+  <h2>Test cases</h2>
+  <p class="sub">The <strong>Result</strong> column is computed live when this page loads, by running the
+  real evaluator on each row — nothing is hard-coded. Rows marked <em>extension</em> test the demo-only
+  features; the rest match the C program. Tap any row to run it in the demo.</p>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Expression</th><th>Expected</th><th>Result</th><th>What it checks</th></tr></thead>
+    <tbody id="testBody"></tbody>
+  </table></div>
+
+  <h3>Error cases</h3>
+  <div class="tbl-wrap"><table>
+    <thead><tr><th>Expression</th><th>Expected error</th><th>Result (live)</th><th>Phase</th></tr></thead>
+    <tbody id="errBody"></tbody>
+  </table></div>
+
+  <div class="hist-head">
+    <h3>Your history <span style="color:var(--muted);font-weight:400;font-size:.9rem">(saved in this browser — tap to re-run)</span></h3>
+    <button type="button" class="small-btn" id="clearHistoryBtn">Clear history</button>
+  </div>
+  <ul class="history" id="history"><li class="empty">Nothing yet — try an expression above.</li></ul>
+</section>
+
+<!-- ================= REPORT ================= -->
+<section id="report" class="card" aria-label="Project report">
+  <h2>Project report</h2>
+  <p class="sub">The full written report for this project — aim, design, grammar, implementation,
+  testing and conclusion — is available as a PDF.</p>
+  <a class="dl" href="data:application/octet-stream;base64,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CmVuZG9iagozMCAwIG9iago8PAovRm9udCA8PC9GMSAyMyAwIFIKL0YyIDI0IDAgUgovRjMgMjUgMCBSPj4KL1Byb2NTZXQgWy9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUldCj4+CmVuZG9iagozMSAwIG9iago8PAovRm9udCA8PC9GMSAyMyAwIFIKL0YyIDI0IDAgUgovRjMgMjUgMCBSPj4KL1Byb2NTZXQgWy9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUldCj4+CmVuZG9iagozMiAwIG9iago8PAovRm9udCA8PC9GMSAyMyAwIFIKL0YyIDI0IDAgUj4+Ci9Qcm9jU2V0IFsvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJXQo+PgplbmRvYmoKMzMgMCBvYmoKPDwKL0ZvbnQgPDwvRjEgMjMgMCBSCi9GMiAyNCAwIFI+PgovUHJvY1NldCBbL1BERiAvVGV4dCAvSW1hZ2VCIC9JbWFnZUMgL0ltYWdlSV0KPj4KZW5kb2JqCjM0IDAgb2JqCjw8Ci9Gb250IDw8L0YxIDIzIDAgUgovRjIgMjQgMCBSPj4KL1Byb2NTZXQgWy9QREYgL1RleHQgL0ltYWdlQiAvSW1hZ2VDIC9JbWFnZUldCj4+CmVuZG9iagozNSAwIG9iago8PAovRm9udCA8PC9GMSAyMyAwIFIKL0YyIDI0IDAgUj4+Ci9Qcm9jU2V0IFsvUERGIC9UZXh0IC9JbWFnZUIgL0ltYWdlQyAvSW1hZ2VJXQo+PgplbmRvYmoKMzYgMCBvYmoKPDwKL0F1dGhvciAoVEVBTSBpbnRlcnByZXRlcikKL0NyZWF0aW9uRGF0ZSAoRDoyMDI2MTIxNTA2NDcxMFopCi9UaXRsZSAoQXJpdGhtZXRpYyBFeHByZXNzaW9uIENhbGN1bGF0b3IgLSBURUFNIEludGVycHJldGVyIFwoQ1NFIDMyNFwpIC0gUmVwb3J0IHY5KQo+PgplbmRvYmoKeHJlZgowIDM3CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMTYzIDAwMDAwIG4gCjAwMDAwMDAyNjYgMDAwMDAgbiAKMDAwMDAwMDM0NyAwMDAwMCBuIAowMDAwMDAxMzA2IDAwMDAwIG4gCjAwMDAwMDEzODcgMDAwMDAgbiAKMDAwMDAwMzQxNyAwMDAwMCBuIAowMDAwMDAzNDk4IDAwMDAwIG4gCjAwMDAwMDU2ODMgMDAwMDAgbiAKMDAwMDAwNTc2NSAwMDAwMCBuIAowMDAwMDA3NTY4IDAwMDAwIG4gCjAwMDAwMDc2NTEgMDAwMDAgbiAKMDAwMDAxMDI5MCAwMDAwMCBuIAowMDAwMDEwMzczIDAwMDAwIG4gCjAwMDAwMTIwODMgMDAwMDAgbiAKMDAwMDAxMjE2NiAwMDAwMCBuIAowMDAwMDE1OTc1IDAwMDAwIG4gCjAwMDAwMTYwNTggMDAwMDAgbiAKMDAwMDAxOTI5NiAwMDAwMCBuIAowMDAwMDE5Mzc5IDAwMDAwIG4gCjAwMDAwMjI0NjMgMDAwMDAgbiAKMDAwMDAyMjU0NiAwMDAwMCBuIAowMDAwMDI1NDAwIDAwMDAwIG4gCjAwMDAwMjU1MDMgMDAwMDAgbiAKMDAwMDAyNTYwMSAwMDAwMCBuIAowMDAwMDI1Njk3IDAwMDAwIG4gCjAwMDAwMjU3OTcgMDAwMDAgbiAKMDAwMDAyNTg5NyAwMDAwMCBuIAowMDAwMDI1OTk3IDAwMDAwIG4gCjAwMDAwMjYxMDggMDAwMDAgbiAKMDAwMDAyNjIxOSAwMDAwMCBuIAowMDAwMDI2MzMwIDAwMDAwIG4gCjAwMDAwMjY0MzAgMDAwMDAgbiAKMDAwMDAyNjUzMCAwMDAwMCBuIAowMDAwMDI2NjMwIDAwMDAwIG4gCjAwMDAwMjY3MzAgMDAwMDAgbiAKdHJhaWxlcgo8PAovU2l6ZSAzNwovUm9vdCAyIDAgUgovSW5mbyAzNiAwIFIKL0lEIFs8OUZCNTkzNkVBMTRFQjI1RTY5RUFCNjg5QUYwMkUyRDU+PDlGQjU5MzZFQTE0RUIyNUU2OUVBQjY4OUFGMDJFMkQ1Pl0KPj4Kc3RhcnR4cmVmCjI2ODk4CiUlRU9GCg==" download>
+    <span aria-hidden="true" style="font-size:1.4rem">⬇</span>
+    <span>Download the project report (PDF)<small>Report v9 · December 2026 · arithmetic-expression-calculator-report-v9.pdf · 28 KB</small></span>
+  </a>
+
+  <h3 style="margin-top:26px">Report summary</h3>
+  <div class="report-grid">
+    <div>
+      <h3>Aim</h3>
+      <p>To build a small interpreter that reads an arithmetic expression, turns it into tokens,
+      builds a parse tree, and evaluates it — the three classic phases of a compiler front end —
+      with correct operator precedence and clear error messages.</p>
+      <h3>Grammar &amp; phases</h3>
+      <ul>
+        <li><strong>Lexer</strong> — characters → NUMBER / PLUS / MINUS / STAR / SLASH / LPAREN / RPAREN tokens; spaces ignored. (Demo extension adds IDENT / ASSIGN / CARET / PERCENT / SQRT.)</li>
+        <li><strong>Parser</strong> — recursive descent over <code>expr → term → factor → primary</code>, one level per precedence; builds the AST. (Demo adds <code>statement</code> and <code>power</code> levels.)</li>
+        <li><strong>Evaluator</strong> — bottom-up tree walk; division by zero reported as an evaluation error.</li>
+        <li>Also implemented with <strong>Flex</strong> (<code>calculator.l</code>) and <strong>Bison</strong> (<code>calculator.y</code>), as required by the course.</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Team contributions</h3>
+      <ul>
+        <li><strong>SAIF SIAM</strong> (20244103238) — project design, parser &amp; evaluator (C), report.</li>
+        <li><strong>TAMIM MIA</strong> (20244103209) — lexer (C), testing.</li>
+        <li><strong>Farzana Shanjida Shinzu</strong> (20244103115) — error handling &amp; semantic evaluation.</li>
+      </ul>
+      <p style="margin-top:10px">The complete interpreter is also available as a single file:
+      <code>calculator.c</code> contains the lexer, parser, AST and evaluator together.</p>
+      <h3>Testing &amp; conclusion</h3>
+      <p>In the original C program, 14 valid expressions (precedence, brackets, decimals, unary minus,
+      nested brackets) and its error cases (division by zero, missing bracket, invalid character,
+      empty input) all pass. The test table above re-runs those cases live in the browser and adds
+      rows for the demo extensions (variables, <code>^</code>, <code>%</code>, <code>sqrt()</code>).
+      The project shows how lexical analysis, syntax analysis and evaluation fit together in a real,
+      working compiler front end — the same ideas behind every programming language.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><strong>TEAM interpreter</strong> — SAIF SIAM · TAMIM MIA · Farzana Shanjida Shinzu<br>
+  <span class="mono">CSE 324 Compiler Design (Section 6), BUBT</span></p>
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+/* ============================================================
+   JavaScript mirror of calculator.c, plus clearly-labelled
+   demo extensions: variables, ^, %, sqrt(), saved history,
+   and a mini language (assignment / if-else / print).
+   Original operators keep the C logic and error messages.
+   ============================================================ */
+var MAX_TOKENS = 512;
+var $ = function(id){ return document.getElementById(id); };
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function fmt(v){
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (!isFinite(v)) return String(v);
+  var r = Math.round(v * 1e10) / 1e10;           /* 0.1+0.2 -> 0.3, like %g */
+  return String(parseFloat(r.toPrecision(12)));
+}
+
+/* ---------------- 1. Lexer ---------------- */
+function tokenize(input){
+  var tokens = [], pos = 0;
+  function err(msg, badChar){ return {tokens:tokens, error:msg, badChar:badChar||null}; }
+  var KEYWORDS = {sqrt:"SQRT", "if":"IF", "else":"ELSE", print:"PRINT"};
+  var SINGLE = {"+":"PLUS","-":"MINUS","*":"STAR","/":"SLASH","%":"PERCENT","^":"CARET",
+                "(":"LPAREN",")":"RPAREN",";":"SEMI","{":"LBRACE","}":"RBRACE"};
+  while (pos < input.length){
+    var c = input[pos];
+    if (/\s/.test(c)){ pos++; continue; }
+    if (tokens.length >= MAX_TOKENS - 1)
+      return err("Expression too long (max " + (MAX_TOKENS-1) + " tokens).");
+    if (/[0-9.]/.test(c)){
+      var start = pos, dots = 0;
+      while (pos < input.length && /[0-9.]/.test(input[pos])){
+        if (input[pos] === "."){ if (++dots > 1) break; }
+        pos++;
+      }
+      var text = input.slice(start, pos);
+      if (text.length === 0 || text === ".")
+        return err("Invalid number near position " + (pos+1) + ".", ".");
+      tokens.push({type:"NUMBER", text:text, value:parseFloat(text)});
+    }
+    else if (/[A-Za-z_]/.test(c)){
+      var s2 = pos;
+      while (pos < input.length && /[A-Za-z0-9_]/.test(input[pos])) pos++;
+      var word = input.slice(s2, pos);
+      tokens.push({type:KEYWORDS[word] || "IDENT", text:word});
+    }
+    else if (c === "=" && input[pos+1] === "="){ tokens.push({type:"EQEQ", text:"=="}); pos += 2; }
+    else if (c === "!" && input[pos+1] === "="){ tokens.push({type:"NEQ", text:"!="}); pos += 2; }
+    else if (c === ">" && input[pos+1] === "="){ tokens.push({type:"GE", text:">="}); pos += 2; }
+    else if (c === "<" && input[pos+1] === "="){ tokens.push({type:"LE", text:"<="}); pos += 2; }
+    else if (c === "="){ tokens.push({type:"ASSIGN", text:"="}); pos++; }
+    else if (c === ">"){ tokens.push({type:"GT", text:">"}); pos++; }
+    else if (c === "<"){ tokens.push({type:"LT", text:"<"}); pos++; }
+    else if (SINGLE[c]){ tokens.push({type:SINGLE[c], text:c}); pos++; }
+    else return err("Invalid character '" + c + "' at position " + (pos+1) + ".", c);
+  }
+  tokens.push({type:"END", text:"END"});
+  return {tokens:tokens, error:null};
+}
+
+/* ---------------- 2. Parser ----------------
+   statement  -> IDENT '=' expr | expr                    (extension)
+   expr       -> term (('+'|'-') term)*
+   term       -> factor (('*'|'/'|'%') factor)*           (% extension)
+   factor     -> '-' factor | power                       (minus looser than ^)
+   power      -> primary ('^' factor)?                    (extension, right-assoc)
+   primary    -> NUMBER | IDENT | 'sqrt' '(' expr ')' | '(' expr ')'
+   Mini language adds comparisons, if-else, print, blocks. */
+function makeParser(tokens, allowComparison){
+  var cur = 0, error = null;
+  function peek(){ return tokens[cur]; }
+  function node(type,left,right,extra){
+    var n = {type:type, left:left||null, right:right||null};
+    if (extra) for (var k in extra) n[k] = extra[k];
+    return n;
+  }
+  function parsePrimary(){
+    var tok = peek();
+    if (tok.type === "NUMBER"){ cur++; return node("NUM",null,null,{value:tok.value}); }
+    if (tok.type === "IDENT"){ cur++; return node("VAR",null,null,{name:tok.text}); }
+    if (tok.type === "SQRT"){
+      cur++;
+      if (peek().type !== "LPAREN"){
+        error = "Expected '(' after 'sqrt' but found '" + peek().text + "'.";
+        return null;
+      }
+      cur++;
+      var arg = parseExpr(); if (!arg) return null;
+      if (peek().type !== "RPAREN"){
+        error = "Expected ')' but found '" + peek().text + "'.";
+        return null;
+      }
+      cur++; return node("SQRT", arg, null);
+    }
+    if (tok.type === "LPAREN"){
+      cur++;
+      var n = allowComparison ? parseComparison() : parseExpr();
+      if (!n) return null;
+      if (peek().type !== "RPAREN"){
+        error = "Expected ')' but found '" + peek().text + "'.";
+        return null;
+      }
+      cur++; return n;
+    }
+    error = "Unexpected token '" + tok.text + "' — expected a number, a variable, 'sqrt' or '('.";
+    return null;
+  }
+  function parsePower(){
+    var base = parsePrimary(); if (!base) return null;
+    if (peek().type === "CARET"){
+      cur++;
+      var exp = parseFactor(); if (!exp) return null;   /* factor -> right-associative */
+      return node("POW", base, exp);
+    }
+    return base;
+  }
+  function parseFactor(){
+    if (peek().type === "MINUS"){
+      cur++;
+      var operand = parseFactor(); if (!operand) return null;
+      return node("NEG", operand, null);
+    }
+    return parsePower();
+  }
+  function parseTerm(){
+    var left = parseFactor(); if (!left) return null;
+    var OPS = {STAR:"MUL", SLASH:"DIV", PERCENT:"MOD"};
+    while (OPS[peek().type]){
+      var op = OPS[peek().type]; cur++;
+      var right = parseFactor(); if (!right) return null;
+      left = node(op, left, right);
+    }
+    return left;
+  }
+  function parseExpr(){
+    var left = parseTerm(); if (!left) return null;
+    while (peek().type === "PLUS" || peek().type === "MINUS"){
+      var op = peek().type; cur++;
+      var right = parseTerm(); if (!right) return null;
+      left = node(op === "PLUS" ? "ADD" : "SUB", left, right);
+    }
+    return left;
+  }
+  function parseComparison(){
+    var left = parseExpr(); if (!left) return null;
+    var OPS = {GT:">", LT:"<", GE:">=", LE:"<=", EQEQ:"==", NEQ:"!="};
+    while (OPS[peek().type]){
+      var op = OPS[peek().type]; cur++;
+      var right = parseExpr(); if (!right) return null;
+      left = node("CMP", left, right, {op:op});
+    }
+    return left;
+  }
+  /* calculator top level */
+  function parseCalc(){
+    if (peek().type === "END") return {root:null, error:"Empty expression."};
+    var root;
+    if (peek().type === "IDENT" && tokens[cur+1] && tokens[cur+1].type === "ASSIGN"){
+      var name = peek().text; cur += 2;
+      var rhs = parseExpr(); if (!rhs) return {root:null, error:error};
+      root = node("ASSIGN", rhs, null, {name:name});
+    } else {
+      root = parseExpr(); if (!root) return {root:null, error:error};
+    }
+    if (peek().type !== "END")
+      return {root:null, error:"Unexpected token '" + peek().text + "' after the expression."};
+    return {root:root, error:null};
+  }
+  /* mini language */
+  function expect(type, what){
+    if (peek().type !== type){
+      error = "Expected " + what + " but found '" + peek().text + "'.";
+      return false;
+    }
+    cur++; return true;
+  }
+  function parseStatement(){
+    var tok = peek();
+    if (tok.type === "SEMI"){ cur++; return null; }
+    if (tok.type === "IF"){
+      cur++;
+      var cond = parseComparison(); if (!cond) return null;
+      var thenS = parseStatement(); if (error) return null;
+      var kids = [cond, thenS || node("BLOCK",null,null,{children:[]})];
+      if (peek().type === "ELSE"){
+        cur++;
+        var elseS = parseStatement(); if (error) return null;
+        kids.push(elseS || node("BLOCK",null,null,{children:[]}));
+      }
+      return node("IF", null, null, {children:kids});
+    }
+    if (tok.type === "PRINT"){
+      cur++;
+      var e = parseComparison(); if (!e) return null;
+      if (!expect("SEMI", "';' after the print statement")) return null;
+      return node("PRINT", e, null);
+    }
+    if (tok.type === "IDENT"){
+      var name = tok.text; cur++;
+      if (!expect("ASSIGN", "'=' after '" + name + "'")) return null;
+      var rhs = parseComparison(); if (!rhs) return null;
+      if (!expect("SEMI", "';' after the assignment")) return null;
+      return node("ASSIGN", rhs, null, {name:name});
+    }
+    if (tok.type === "LBRACE"){
+      cur++;
+      var body = [];
+      while (peek().type !== "RBRACE" && peek().type !== "END"){
+        var st = parseStatement(); if (error) return null;
+        if (st) body.push(st);
+      }
+      if (!expect("RBRACE", "'}' to close the block")) return null;
+      return node("BLOCK", null, null, {children:body});
+    }
+    error = "Unexpected token '" + tok.text + "' — expected an assignment, 'if', 'print' or '{'.";
+    return null;
+  }
+  function parseProgram(){
+    if (peek().type === "END") return {root:null, error:"Empty program."};
+    var body = [];
+    while (peek().type !== "END"){
+      var st = parseStatement();
+      if (error) return {root:null, error:error};
+      if (st) body.push(st);
+    }
+    if (!body.length) return {root:null, error:"Empty program."};
+    return {root:node("PROGRAM", null, null, {children:body}), error:null};
+  }
+  return {parseCalc:parseCalc, parseProgram:parseProgram};
+}
+
+/* ---------------- 3. Evaluator ---------------- */
+var OP = {ADD:"+", SUB:"-", MUL:"*", DIV:"/", MOD:"%", POW:"^"};
+var WHY = {ADD:"addition", SUB:"subtraction", MUL:"multiplication — before + and -",
+           DIV:"division — before + and -", MOD:"modulo — remainder, same level as * and /",
+           POW:"power — right-associative, before * and /", NEG:"unary minus",
+           SQRT:"square root", CMP:"comparison"};
+function evalExpr(n, env, steps){
+  if (n.type === "NUM") return n.value;
+  if (n.type === "VAR"){
+    if (!Object.prototype.hasOwnProperty.call(env, n.name))
+      throw new Error("Undefined variable '" + n.name + "'. Assign it first, e.g. " + n.name + "=5.");
+    steps.push({calc:n.name + " = <b>" + fmt(env[n.name]) + "</b>", why:"variable lookup"});
+    return env[n.name];
+  }
+  if (n.type === "NEG"){
+    var v = evalExpr(n.left, env, steps), r = -v;
+    steps.push({calc:"-(" + fmt(v) + ") = <b>" + fmt(r) + "</b>", why:WHY.NEG});
+    return r;
+  }
+  if (n.type === "SQRT"){
+    var a = evalExpr(n.left, env, steps);
+    if (a < 0) throw new Error("Square root of a negative number.");
+    var s = Math.sqrt(a);
+    steps.push({calc:"sqrt(" + fmt(a) + ") = <b>" + fmt(s) + "</b>", why:WHY.SQRT});
+    return s;
+  }
+  if (n.type === "ASSIGN"){
+    var val = evalExpr(n.left, env, steps);
+    env[n.name] = val;
+    steps.push({calc:n.name + " = <b>" + fmt(val) + "</b>", why:"assignment — stored in variables"});
+    return val;
+  }
+  var l = evalExpr(n.left, env, steps);
+  var rgt = evalExpr(n.right, env, steps);
+  if (n.type === "CMP"){
+    var res = n.op === ">" ? l > rgt : n.op === "<" ? l < rgt :
+              n.op === ">=" ? l >= rgt : n.op === "<=" ? l <= rgt :
+              n.op === "==" ? l === rgt : l !== rgt;
+    steps.push({calc:fmt(l) + " " + esc(n.op) + " " + fmt(rgt) + " = <b>" + fmt(res) + "</b>", why:WHY.CMP});
+    return res;
+  }
+  if (n.type === "DIV" && rgt === 0) throw new Error("Division by zero.");
+  if (n.type === "MOD" && rgt === 0) throw new Error("Modulo by zero.");
+  var out = n.type==="ADD" ? l+rgt : n.type==="SUB" ? l-rgt :
+            n.type==="MUL" ? l*rgt : n.type==="DIV" ? l/rgt :
+            n.type==="MOD" ? l%rgt : Math.pow(l, rgt);
+  if (n.type === "POW" && isNaN(out)) throw new Error("Invalid power result.");
+  steps.push({calc:fmt(l) + " " + OP[n.type] + " " + fmt(rgt) + " = <b>" + fmt(out) + "</b>",
+              why:WHY[n.type]});
+  return out;
+}
+function evaluate(root, env){
+  var steps = [];
+  try { return {value:evalExpr(root, env, steps), steps:steps, error:null}; }
+  catch (e) { return {value:undefined, steps:steps, error:e.message}; }
+}
+function execStatement(n, env, steps, output){
+  if (n.type === "PROGRAM" || n.type === "BLOCK"){
+    n.children.forEach(function(ch){ execStatement(ch, env, steps, output); });
+    return;
+  }
+  if (n.type === "ASSIGN"){ evalExpr(n, env, steps); return; }
+  if (n.type === "PRINT"){
+    var v = evalExpr(n.left, env, steps);
+    output.push(fmt(v));
+    steps.push({calc:"print <b>" + fmt(v) + "</b>", why:"output"});
+    return;
+  }
+  if (n.type === "IF"){
+    var cond = evalExpr(n.children[0], env, steps);
+    var truthy = cond === true || (typeof cond === "number" && cond !== 0);
+    if (truthy){
+      steps.push({calc:"if (<b>true</b>)", why:"condition holds — run the then-branch"});
+      execStatement(n.children[1], env, steps, output);
+    } else if (n.children[2]){
+      steps.push({calc:"if (<b>false</b>)", why:"condition fails — run the else-branch"});
+      execStatement(n.children[2], env, steps, output);
+    } else {
+      steps.push({calc:"if (<b>false</b>)", why:"condition fails — no else, skip the branch"});
+    }
+    return;
+  }
+  evalExpr(n, env, steps);
+}
+/* run one calculator input end-to-end (used by live test table) */
+function runCalc(input, env){
+  var lex = tokenize(input);
+  if (lex.error) return {kind:"Lexical error", error:lex.error};
+  var parsed = makeParser(lex.tokens, false).parseCalc();
+  if (parsed.error) return {kind:"Syntax error", error:parsed.error};
+  var ev = evaluate(parsed.root, env);
+  if (ev.error) return {kind:"Evaluation error", error:ev.error};
+  return {kind:null, error:null, value:ev.value};
+}
+function runMini(input, env){
+  var lex = tokenize(input);
+  if (lex.error) return {kind:"Lexical error", error:lex.error, output:[]};
+  var parsed = makeParser(lex.tokens, true).parseProgram();
+  if (parsed.error) return {kind:"Syntax error", error:parsed.error, output:[]};
+  var steps = [], output = [];
+  try { execStatement(parsed.root, env, steps, output); }
+  catch (e) { return {kind:"Evaluation error", error:e.message, output:output}; }
+  return {kind:null, error:null, output:output};
+}
+
+/* ---------------- rendering helpers ---------------- */
+function errorBox(kind, msg){
+  return '<div class="error-box"><span class="kind">' + kind + '</span>' + esc(msg) + '</div>';
+}
+function renderTokensInto(el, tokens, badChar){
+  var html = "";
+  tokens.forEach(function(t, i){
+    if (i) html += '<span class="arrow">→</span>';
+    var cls = t.type==="NUMBER" ? "" :
+              t.type==="IDENT" ? " ident" :
+              (t.type==="SQRT"||t.type==="IF"||t.type==="ELSE"||t.type==="PRINT") ? " func" :
+              (t.type==="LPAREN"||t.type==="RPAREN"||t.type==="LBRACE"||t.type==="RBRACE") ? " paren" :
+              t.type==="END" ? " end" : " op";
+    html += '<div class="tok' + cls + '"><span class="t">' + t.type + '</span><span class="v">' +
+            esc(t.text) + '</span></div>';
+  });
+  if (badChar){
+    if (tokens.length) html += '<span class="arrow">→</span>';
+    html += '<div class="tok invalid"><span class="t">INVALID</span><span class="v">' +
+            esc(badChar) + '</span></div>';
+  }
+  el.innerHTML = html || '<span style="color:var(--muted)">No tokens — the input is empty.</span>';
+}
+function childrenOf(n){
+  if (n.children) return n.children;
+  var kids = [];
+  if (n.left) kids.push(n.left);
+  if (n.right) kids.push(n.right);
+  return kids;
+}
+function labelFor(n){
+  switch (n.type){
+    case "NUM": return {main:fmt(n.value), sub:"NUM", leaf:true};
+    case "VAR": return {main:n.name, sub:"VAR", leaf:true};
+    case "ASSIGN": return {main:n.name + " =", sub:"ASSIGN"};
+    case "SQRT": return {main:"sqrt", sub:"FUNC"};
+    case "NEG": return {main:"-x", sub:"NEG"};
+    case "CMP": return {main:n.op, sub:"CMP"};
+    case "IF": return {main:"if", sub:"IF"};
+    case "PRINT": return {main:"print", sub:"PRINT"};
+    case "PROGRAM": return {main:"program", sub:"MINI"};
+    case "BLOCK": return {main:"{ }", sub:"BLOCK"};
+    default: return {main:n.type + " (" + OP[n.type] + ")", sub:""};
+  }
+}
+function renderTreeInto(panel, root){
+  var leaf = 0, maxDepth = 0, maxW = 80;
+  (function layout(n, d){
+    n._d = d; if (d > maxDepth) maxDepth = d;
+    var lab = labelFor(n);
+    n._w = Math.max(80, lab.main.length * 9.5 + 24, lab.sub.length * 8 + 24);
+    if (n._w > maxW) maxW = n._w;
+    var kids = childrenOf(n);
+    if (!kids.length){ n._x = leaf++; return; }
+    kids.forEach(function(k){ layout(k, d+1); });
+    n._x = (kids[0]._x + kids[kids.length-1]._x) / 2;
+  })(root, 0);
+  var dx = maxW + 16, dy = 84, pad = 24;
+  var w = Math.max(leaf,1)*dx + pad, h = (maxDepth+1)*dy + 16;
+  function X(n){ return pad/2 + n._x*dx + dx/2; }
+  function Y(n){ return 34 + n._d*dy; }
+  var edges = "", nodes = "", order = [];
+  (function collect(n){ order.push(n); childrenOf(n).forEach(collect); })(root);
+  order.forEach(function(n){
+    childrenOf(n).forEach(function(ch){
+      edges += '<line class="edge" x1="'+X(n)+'" y1="'+(Y(n)+21)+'" x2="'+X(ch)+'" y2="'+(Y(ch)-21)+
+        '" stroke="var(--muted)" stroke-width="1.6"/>';
+    });
+  });
+  order.forEach(function(n, i){
+    var lab = labelFor(n);
+    var fill = lab.leaf ? (n.type==="VAR" ? "var(--chip-ident)" : "var(--chip-num)") : "var(--chip-op)";
+    nodes += '<g class="tnode" data-i="'+i+'">' +
+      '<rect x="'+(X(n)-n._w/2)+'" y="'+(Y(n)-21)+'" width="'+n._w+'" height="42" rx="11" fill="'+fill+
+      '" stroke="var(--line)"/>' +
+      (lab.sub ? '<text x="'+X(n)+'" y="'+(Y(n)-3)+'" text-anchor="middle" font-size="9.5" font-weight="700" '+
+             'letter-spacing="1" fill="var(--muted)" font-family="IBM Plex Mono,monospace">'+esc(lab.sub)+'</text>' : "") +
+      '<text x="'+X(n)+'" y="'+(Y(n)+(lab.sub?14:5))+'" text-anchor="middle" font-size="'+(lab.leaf?16:13.5)+
+      '" font-weight="700" fill="var(--ink)" font-family="IBM Plex Mono,monospace">'+esc(lab.main)+'</text></g>';
+  });
+  panel.innerHTML = '<svg viewBox="0 0 '+w+' '+h+'" width="'+Math.min(w,860)+'" role="img" '+
+    'aria-label="Abstract syntax tree">' + edges + nodes + '</svg>';
+}
+function renderTraceInto(el, steps, emptyCalc, emptyWhy){
+  el.innerHTML = steps.length
+    ? steps.map(function(s){
+        return '<li><span class="n"></span><span class="calc">' + s.calc + '</span>' +
+               '<span class="why">' + s.why + '</span></li>';
+      }).join("")
+    : '<li><span class="n"></span><span class="calc">' + emptyCalc +
+      '</span><span class="why">' + emptyWhy + '</span></li>';
+}
+function renderVarsInto(listEl, emptyEl, env){
+  var names = Object.keys(env);
+  listEl.innerHTML = names.map(function(name){
+    return '<span class="var-chip">' + esc(name) + ' <span>= ' + esc(fmt(env[name])) + '</span></span>';
+  }).join("");
+  emptyEl.style.display = names.length ? "none" : "";
+}
+
+/* ---------------- calculator UI ---------------- */
+var exprInput = $("expr"), resultEl = $("result"), resultBox = $("resultBox");
+var tokensEl = $("tokens"), lexErrorEl = $("lexError"),
+    treePanel = $("treePanel"), traceEl = $("trace"), evalOut = $("evalOut");
+var variables = {};
+var history = [], lastCommitted = "";
+var HISTORY_KEY = "team-interpreter-history-v1";
+try {
+  var saved = JSON.parse(window.localStorage.getItem(HISTORY_KEY) || "[]");
+  if (Array.isArray(saved))
+    history = saved.filter(function(h){ return h && typeof h.expr === "string" && typeof h.value === "string"; }).slice(-12);
+} catch (e) { history = []; }
+function saveHistory(){
+  try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
+}
+function setResult(text, isErr){
+  resultEl.textContent = text;
+  resultBox.classList.toggle("err", !!isErr);
+}
+function renderVariables(){
+  renderVarsInto($("varsList"), $("varsEmpty"), variables);
+}
+
+function run(){
+  var input = exprInput.value;
+  lexErrorEl.innerHTML = ""; evalOut.innerHTML = ""; traceEl.innerHTML = "";
+  var lex = tokenize(input);
+  renderTokensInto(tokensEl, lex.tokens, lex.badChar);
+  if (lex.error){
+    lexErrorEl.innerHTML = '<div style="margin-top:12px">' + errorBox("Lexical error", lex.error) + '</div>';
+    treePanel.innerHTML = errorBox("Parser", "Stopped — the lexer failed, so there is no token stream to parse.");
+    evalOut.innerHTML = errorBox("Evaluator", "Nothing to evaluate.");
+    setResult("Lexical error: " + lex.error, true);
+    resetAnimation();
+    return undefined;
+  }
+  var parsed = makeParser(lex.tokens, false).parseCalc();
+  if (parsed.error){
+    treePanel.innerHTML = errorBox("Syntax error", parsed.error);
+    evalOut.innerHTML = errorBox("Evaluator", "Nothing to evaluate — fix the syntax first.");
+    setResult("Syntax error: " + parsed.error, true);
+    resetAnimation();
+    return undefined;
+  }
+  renderTreeInto(treePanel, parsed.root);
+  var ev = evaluate(parsed.root, variables);
+  renderVariables();
+  renderTraceInto(traceEl, ev.steps, fmt(ev.value),
+                  "a single number — nothing to compute");
+  if (ev.error){
+    evalOut.innerHTML = '<div style="margin-top:12px">' + errorBox("Evaluation error", ev.error) + '</div>';
+    setResult("Evaluation error: " + ev.error, true);
+    resetAnimation();
+    return undefined;
+  }
+  evalOut.innerHTML = '<div class="final">' + esc(input.trim()) + ' = ' + fmt(ev.value) + '</div>';
+  setResult(fmt(ev.value), false);
+  resetAnimation();
+  return ev.value;
+}
+
+/* ---------------- examples, tests, history ---------------- */
+var EXAMPLES = ["2+3*4","(2+3)*4","x=5","x+3","2^3^2","-2^2","7%3","sqrt(16)","10/4"];
+var ERRORS   = ["10/0","7%0","sqrt(-1)","unknown+1","2+","(2+3","2+3@"];
+function addButtons(el, list, bad){
+  list.forEach(function(e){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip-btn" + (bad ? " bad" : ""); b.textContent = e;
+    b.addEventListener("click", function(){ setExpr(e, true); });
+    el.insertBefore(b, el.querySelector(".play-btn"));
+  });
+}
+addButtons($("examples"), EXAMPLES, false);
+addButtons($("errorExamples"), ERRORS, true);
+
+/* Result column is computed live with the real evaluator, in an
+   isolated variable store so the table never changes your variables. */
+var TESTS = [
+  ["2+3*4","14","* before +"],["(2+3)*4","20","brackets first"],["10/4","2.5","decimal result"],
+  ["2.5*4","10","decimal input"],["-5+3","-2","unary minus"],["-(2+3)","-5","unary minus on brackets"],
+  ["3*-2","-6","minus after *"],["((1+2)*(3+4))/2","10.5","nested brackets"],
+  ["100-25*3","25","precedence"],["10/(2+3)","2","division with brackets"],
+  ["0.1+0.2","0.3","float input"],["  2  +  3  ","5","spaces ignored"],
+  ["5","5","single number"],["2*(3+(4*5))","46","deep nesting"],
+  [["x=5","x+3"],"8","extension: variable assignment, then use"],
+  ["2^3","8","extension: power"],["2^3^2","512","extension: ^ is right-associative"],
+  ["-2^2","-4","extension: -2^2 = -(2^2)"],["7%3","1","extension: modulo"],
+  ["sqrt(16)","4","extension: sqrt()"],["sqrt(2+7)","3","extension: sqrt of an expression"]
+];
+var ERR_TESTS = [
+  ["10/0","Evaluation error: Division by zero."],
+  ["7%0","Evaluation error: Modulo by zero."],
+  ["sqrt(-1)","Evaluation error: Square root of a negative number."],
+  ["unknown+1","Evaluation error: Undefined variable 'unknown'. Assign it first, e.g. unknown=5."],
+  ["2+","Syntax error: Unexpected token 'END' — expected a number, a variable, 'sqrt' or '('."],
+  ["(2+3","Syntax error: Expected ')' but found 'END'."],
+  ["2+3@","Lexical error: Invalid character '@' at position 4."],
+  ["","Syntax error: Empty expression."]
+];
+function fillTests(){
+  var tb = $("testBody");
+  TESTS.forEach(function(r){
+    var env = {}, actual;
+    if (Array.isArray(r[0])){
+      r[0].forEach(function(step){ actual = runCalc(step, env); });
+    } else actual = runCalc(r[0], env);
+    var got = actual.error ? actual.kind + ": " + actual.error : fmt(actual.value);
+    var ok = !actual.error && got === r[1];
+    var tr = document.createElement("tr");
+    tr.className = "clickable";
+    tr.innerHTML = '<td class="mono">' + esc(Array.isArray(r[0]) ? r[0].join("  then  ") : r[0]) +
+      '</td><td class="mono">' + r[1] + '</td><td class="' + (ok ? "pass" : "fail") + '">' +
+      (ok ? "✓ " : "✗ ") + esc(got) + '</td><td>' + r[2] + '</td>';
+    tr.addEventListener("click", function(){
+      if (Array.isArray(r[0])) r[0].forEach(function(step){ setExpr(step, true); });
+      else setExpr(r[0], true);
+      document.getElementById("demo").scrollIntoView({behavior:"smooth"});
+    });
+    tb.appendChild(tr);
+  });
+  var eb = $("errBody");
+  ERR_TESTS.forEach(function(r){
+    var actual = runCalc(r[0], {});
+    var got = actual.error ? actual.kind + ": " + actual.error : fmt(actual.value);
+    var ok = got === r[1];
+    var phase = actual.kind ? actual.kind.replace(" error","") : "—";
+    phase = phase === "Lexical" ? "Lexer" : phase === "Syntax" ? "Parser" :
+            phase === "Evaluation" ? "Evaluator" : phase;
+    var tr = document.createElement("tr");
+    tr.className = "clickable";
+    tr.innerHTML = '<td class="mono">' + esc(r[0] || "(empty)") + '</td><td>' + esc(r[1]) +
+      '</td><td class="' + (ok ? "pass" : "fail") + '">' + (ok ? "✓ " : "✗ ") + esc(got) +
+      '</td><td>' + phase + '</td>';
+    tr.addEventListener("click", function(){
+      setExpr(r[0], true);
+      document.getElementById("demo").scrollIntoView({behavior:"smooth"});
+    });
+    eb.appendChild(tr);
+  });
+}
+fillTests();
+
+function renderHistory(){
+  var ul = $("history");
+  if (!history.length){ ul.innerHTML = '<li class="empty">Nothing yet — try an expression above.</li>'; return; }
+  ul.innerHTML = "";
+  history.slice().reverse().forEach(function(h){
+    var li = document.createElement("li");
+    li.innerHTML = "<span>" + esc(h.expr) + "</span><span>= " + esc(h.value) + "</span>";
+    li.addEventListener("click", function(){
+      setExpr(h.expr, false);
+      document.getElementById("demo").scrollIntoView({behavior:"smooth"});
+    });
+    ul.appendChild(li);
+  });
+}
+function commit(){
+  var input = exprInput.value.trim();
+  if (!input || input === lastCommitted) return;
+  var v = run();
+  if (v !== undefined){
+    lastCommitted = input;
+    history.push({expr:input, value:fmt(v)});
+    if (history.length > 12) history.shift();
+    saveHistory();
+    renderHistory();
+  }
+}
+function setExpr(e, commitIt){
+  exprInput.value = e;
+  lastCommitted = "";
+  run();
+  if (commitIt) commit();
+}
+exprInput.addEventListener("input", function(){ lastCommitted = ""; run(); });
+exprInput.addEventListener("keydown", function(e){ if (e.key === "Enter"){ commit(); } });
+exprInput.addEventListener("blur", commit);
+$("clearHistoryBtn").addEventListener("click", function(){
+  history = []; lastCommitted = ""; saveHistory(); renderHistory();
+});
+$("clearVarsBtn").addEventListener("click", function(){
+  variables = {}; renderVariables(); run();
+});
+
+/* ---------------- pipeline animation: Play / Pause / Step / Restart ---------------- */
+var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var anim = {items:[], idx:0, started:false, playing:false, timer:null};
+function buildAnimItems(){
+  var items = [];
+  var arrows = tokensEl.querySelectorAll(".arrow");
+  tokensEl.querySelectorAll(".tok").forEach(function(tok, i){
+    var item = [tok];
+    if (i > 0 && arrows[i-1]) item.push(arrows[i-1]);
+    items.push(item);
+  });
+  var lexErr = lexErrorEl.querySelector(".error-box");
+  if (lexErr) items.push([lexErr]);
+  var edges = treePanel.querySelectorAll(".edge");
+  var nodes = treePanel.querySelectorAll(".tnode");
+  if (nodes.length){
+    nodes.forEach(function(nd, i){
+      var item = [nd];
+      if (i > 0 && edges[i-1]) item.push(edges[i-1]);
+      items.push(item);
+    });
+    if (edges.length > nodes.length - 1)
+      items[items.length-1] = items[items.length-1].concat(
+        Array.prototype.slice.call(edges, Math.max(nodes.length-1,0)));
+  } else {
+    var treeErr = treePanel.querySelector(".error-box");
+    if (treeErr) items.push([treeErr]);
+  }
+  traceEl.querySelectorAll("li").forEach(function(li){ items.push([li]); });
+  var fin = evalOut.querySelector(".final, .error-box");
+  if (fin) items.push([fin]);
+  return items;
+}
+function animUI(){
+  $("stepCounter").textContent = "Step " + anim.idx + " of " + anim.items.length;
+  $("animBar").style.width = anim.items.length ? (anim.idx / anim.items.length * 100) + "%" : "0";
+  $("animPause").disabled = !anim.playing;
+  $("animPlay").disabled = anim.playing;
+}
+function stopTimer(){
+  if (anim.timer) clearInterval(anim.timer);
+  anim.timer = null; anim.playing = false;
+}
+function dimAll(){
+  anim.items.forEach(function(item){
+    item.forEach(function(el){ el.classList.add("dim"); });
+  });
+}
+function revealNext(){
+  if (anim.idx >= anim.items.length) return false;
+  anim.items[anim.idx].forEach(function(el){ el.classList.remove("dim"); });
+  anim.idx++;
+  animUI();
+  return anim.idx < anim.items.length;
+}
+function startFromBeginning(){
+  stopTimer();
+  anim.items = buildAnimItems();
+  anim.idx = 0; anim.started = true;
+  dimAll(); animUI();
+}
+function resetAnimation(){
+  stopTimer();
+  anim.items = buildAnimItems();
+  anim.idx = 0; anim.started = false;
+  anim.items.forEach(function(item){
+    item.forEach(function(el){ el.classList.remove("dim"); });
+  });
+  animUI();
+}
+function playAnimation(){
+  if (!anim.started || anim.idx >= anim.items.length) startFromBeginning();
+  if (reduced){
+    while (revealNext()) {}
+    animUI();
+    return;
+  }
+  anim.playing = true; animUI();
+  anim.timer = setInterval(function(){
+    if (!revealNext()){ stopTimer(); animUI(); }
+  }, 420);
+}
+$("animPlay").addEventListener("click", playAnimation);
+$("animPause").addEventListener("click", function(){ stopTimer(); animUI(); });
+$("animStep").addEventListener("click", function(){
+  stopTimer();
+  if (!anim.started || anim.idx >= anim.items.length) startFromBeginning();
+  revealNext(); animUI();
+});
+$("animRestart").addEventListener("click", function(){ startFromBeginning(); });
+$("playBtn").addEventListener("click", function(){
+  commit();
+  document.getElementById("pipeline").scrollIntoView({behavior: reduced ? "auto" : "smooth"});
+  playAnimation();
+});
+
+/* ---------------- mini language UI ---------------- */
+var miniInput = $("miniInput");
+var MINI_EXAMPLES = [
+  "x = 5; if x > 3 print x;",
+  "x = 2; if x > 3 print 1; else print 0;",
+  "x = 4; y = x ^ 2 + 1; print y;",
+  "total = 7 % 3 + sqrt(16); if total == 5 { print total; print total * 2; } else print 0;"
+];
+function runMiniUI(){
+  var input = miniInput.value;
+  var lexErrEl = $("miniLexError"), treeEl = $("miniTree"),
+      traceEl2 = $("miniTrace"), outEl = $("miniEvalOut"),
+      outputEl = $("miniOutput");
+  lexErrEl.innerHTML = ""; outEl.innerHTML = ""; traceEl2.innerHTML = "";
+  var env = {};
+  function showOutput(output){
+    outputEl.innerHTML = output.length
+      ? output.map(esc).join("<br>")
+      : '<span class="none">(no output)</span>';
+  }
+  var lex = tokenize(input);
+  renderTokensInto($("miniTokens"), lex.tokens, lex.badChar);
+  if (lex.error){
+    lexErrEl.innerHTML = '<div style="margin-top:12px">' + errorBox("Lexical error", lex.error) + '</div>';
+    treeEl.innerHTML = errorBox("Parser", "Stopped — the lexer failed, so there is no token stream to parse.");
+    outEl.innerHTML = errorBox("Evaluator", "Nothing to run.");
+    showOutput([]); renderVarsInto($("miniVars"), $("miniVarsEmpty"), env);
+    return;
+  }
+  var parsed = makeParser(lex.tokens, true).parseProgram();
+  if (parsed.error){
+    treeEl.innerHTML = errorBox("Syntax error", parsed.error);
+    outEl.innerHTML = errorBox("Evaluator", "Nothing to run — fix the syntax first.");
+    showOutput([]); renderVarsInto($("miniVars"), $("miniVarsEmpty"), env);
+    return;
+  }
+  renderTreeInto(treeEl, parsed.root);
+  var steps = [], output = [], error = null;
+  try { execStatement(parsed.root, env, steps, output); }
+  catch (e) { error = e.message; }
+  renderTraceInto(traceEl2, steps, "—", "nothing executed");
+  renderVarsInto($("miniVars"), $("miniVarsEmpty"), env);
+  showOutput(output);
+  if (error)
+    outEl.innerHTML = '<div style="margin-top:12px">' + errorBox("Evaluation error", error) + '</div>';
+}
+MINI_EXAMPLES.forEach(function(prog, i){
+  var b = document.createElement("button");
+  b.type = "button"; b.className = "chip-btn";
+  b.textContent = "Program " + (i+1);
+  b.title = prog;
+  b.addEventListener("click", function(){ miniInput.value = prog; runMiniUI(); });
+  $("miniExamples").insertBefore(b, $("miniRunBtn"));
+});
+miniInput.addEventListener("input", runMiniUI);
+$("miniRunBtn").addEventListener("click", runMiniUI);
+var MINI_TESTS = [
+  ["x = 5; if x > 3 print x;", "5", "if condition true"],
+  ["x = 2; if x > 3 print 1; else print 0;", "0", "if false — else branch"],
+  ["x = 4; y = x ^ 2 + 1; print y;", "17", "variable in an expression, with ^"]
+];
+MINI_TESTS.forEach(function(r){
+  var actual = runMini(r[0], {});
+  var got = actual.error ? actual.kind + ": " + actual.error : actual.output.join(", ");
+  var ok = !actual.error && got === r[1];
+  var tr = document.createElement("tr");
+  tr.className = "clickable";
+  tr.innerHTML = '<td class="mono">' + esc(r[0]) + '</td><td class="mono">' + r[1] +
+    '</td><td class="' + (ok ? "pass" : "fail") + '">' + (ok ? "✓ " : "✗ ") + esc(got) +
+    '</td><td>' + r[2] + '</td>';
+  tr.addEventListener("click", function(){
+    miniInput.value = r[0]; runMiniUI();
+    document.getElementById("mini").scrollIntoView({behavior:"smooth"});
+  });
+  $("miniTestBody").appendChild(tr);
+});
+
+/* ---------------- source tabs ---------------- */
+document.querySelectorAll(".tabs button").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    document.querySelectorAll(".tabs button").forEach(function(b){
+      b.setAttribute("aria-selected", b === btn ? "true" : "false");
+    });
+    ["lex","yacc","run"].forEach(function(id){
+      $("tab-" + id).hidden = id !== btn.dataset.tab;
+    });
+  });
+});
+
+renderHistory();
+renderVariables();
+run();
+runMiniUI();
+})();
+</script>
+</body>
+</html>
